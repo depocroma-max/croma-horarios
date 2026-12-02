@@ -153,6 +153,7 @@ function renderAdminInline() {
       "<button class='rail-item' onclick=\"switchAdminTab('recibos',this)\">" + icon('fileText','icon-16') + "<span>Recibos</span></button>" +
       "<button class='rail-item' onclick=\"switchAdminTab('diasVacaciones',this)\">" + icon('palmtree','icon-16') + "<span>Días de Vacaciones</span></button>" +
       "<button class='rail-item' onclick=\"switchAdminTab('bancoHoras',this)\">" + icon('timer','icon-16') + "<span>Banco de horas</span></button>" +
+      "<button class='rail-item' onclick=\"switchAdminTab('feriados',this)\">" + icon('calendar','icon-16') + "<span>Feriados</span></button>" +
     "</nav>" +
     "<main class='admin-main-v2'>" +
     "<div id='adminTabEmpleados' class='admin-tab-content'>" +
@@ -282,6 +283,7 @@ function renderAdminInline() {
     "<div id='adminTabRecibos' class='admin-tab-content' style='display:none'></div>" +
     "<div id='adminTabDiasVacaciones' class='admin-tab-content' style='display:none'></div>" +
     "<div id='adminTabBancoHoras' class='admin-tab-content' style='display:none'></div>" +
+    "<div id='adminTabFeriados' class='admin-tab-content' style='display:none'></div>" +
     "</main>" +
     "</div>" +
     "</div>";
@@ -307,6 +309,9 @@ function switchAdminTab(tab, btn) {
   document.getElementById('adminTabRecibos').style.display      = tab === 'recibos'        ? 'block' : 'none';
   document.getElementById('adminTabDiasVacaciones').style.display = tab === 'diasVacaciones' ? 'block' : 'none';
   document.getElementById('adminTabBancoHoras').style.display   = tab === 'bancoHoras'     ? 'block' : 'none';
+  const _tabFeriados = document.getElementById('adminTabFeriados');
+  if (_tabFeriados) _tabFeriados.style.display = tab === 'feriados' ? 'block' : 'none';
+  if (tab === 'feriados') renderFeriadosAdminTab();
   if (tab === 'configuracion') cargarConfigAdmin();
   if (tab === 'ajusteJornada') renderAjusteJornadaTab();
   if (tab === 'fichadas') renderFichadasTab();

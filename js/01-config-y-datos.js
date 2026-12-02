@@ -162,6 +162,29 @@ function esFeriado(date) {
   return FERIADOS.has(key);
 }
 
+// La lista de arriba es solo el respaldo si el backend no responde. La fuente
+// real es GET /api/feriados (se edita en Administración › Feriados): cada día
+// tiene `cuenta` = true (se registra como feriado) o false (figura en la
+// lista pero NO se registra). Se muta el mismo Set para que esFeriado() y todo
+// lo que ya lo usa siga igual.
+let FERIADOS_LISTA = [];   // [{fecha, nombre, cuenta}] tal como viene del servidor
+function aplicarFeriadosServidor(lista) {
+  if (!Array.isArray(lista) || !lista.length) return false;
+  FERIADOS_LISTA = lista;
+  FERIADOS.clear();
+  lista.forEach(f => { if (f.cuenta) FERIADOS.add(f.fecha); });
+  return true;
+}
+// Público (sin login). Si falla queda el respaldo hardcodeado.
+async function cargarFeriadosServidor() {
+  try {
+    const resp = await fetch(BACKEND_URL + '/api/feriados');
+    const json = await resp.json().catch(() => null);
+    if (!json || json.ok !== true) return false;
+    return aplicarFeriadosServidor(json.feriados);
+  } catch (e) { return false; }
+}
+
 // ── FILTROS DE DÍA (Feriados / Sábados / Domingos) ────
 // Filtros de día para el detalle de empleado
 // 'ver': sin filtro | 'feriados' | 'sabados' | 'domingos'

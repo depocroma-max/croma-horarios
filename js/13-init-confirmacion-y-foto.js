@@ -243,6 +243,9 @@ function init() {
   // Poblar select de sucursales y traer el catálogo vigente del backend
   poblarFiltroSucursales();
   cargarSucursalesServidor();
+  cargarFeriadosServidor().then(ok => {
+    if (ok && typeof state !== 'undefined' && state.datos && state.datos.length) renderAll();
+  });
 }
 
 function poblarFiltroSucursales() {

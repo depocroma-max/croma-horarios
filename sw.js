@@ -1,4 +1,4 @@
-const CACHE = 'croma-v10';
+const CACHE = 'croma-v11';
 const ASSETS = [
   '/',
   '/index.html',
@@ -23,6 +23,7 @@ const ASSETS = [
   '/js/16-admin-vacaciones-y-banco-horas.js',
   '/js/17-anuncios.js',
   '/js/18-admin-usuarios.js',
+  '/js/19-admin-feriados.js',
   '/tridente_solo.png',
   '/favicon.svg',
 ];
