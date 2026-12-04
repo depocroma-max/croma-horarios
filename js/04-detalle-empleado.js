@@ -196,18 +196,10 @@ function abrirDetalleEmpleadoConDatos(nombreEmp, sucId, registrosFiltrados, peri
 
   // Función para re-renderizar tabla y stats al cambiar mes
   function renderDetalle(periodo) {
-    const { filas, totalHoras, totalHsExtra, totalHsFeriado, totalSabs, diasUnicos } = calcularContenido(periodo);
+    const { filas } = calcularContenido(periodo);
     const periodoLabel = periodo === 'TODOS' ? 'Todos los registros' : periodo;
 
-    document.getElementById('detalleStatDias').textContent  = diasUnicos;
-    document.getElementById('detalleStatHs').textContent    = totalHoras.toFixed(1);
-    document.getElementById('detalleStatExtra').textContent = totalHsExtra.toFixed(1);
-    const ferEl = document.getElementById('detalleStatFeriado');
-    if (ferEl) ferEl.textContent = totalHsFeriado.toFixed(1);
-    document.getElementById('detalleStatSabs').textContent  = totalSabs;
-    const certEl = document.getElementById('detalleStatCerts');
-    if (certEl) certEl.textContent = filas.filter(f => f.esCert).length;
-    document.getElementById('detalleSub').textContent       = suc.nombre + ' · ' + periodoLabel;
+    document.getElementById('detalleSub').textContent = suc.nombre + ' · ' + periodoLabel;
 
     document.getElementById('detalleTbody').innerHTML = filas.map(f => {
       if (f.esCert) return `
@@ -251,19 +243,8 @@ function abrirDetalleEmpleadoConDatos(nombreEmp, sucId, registrosFiltrados, peri
         <td class="nota-cell">${esc(f.nota)}</td>
       </tr>`;
     }).join('');
+    // Único que escribe tarjetas y pie: totaliza solo las filas visibles
     actualizarTablaDetalle();
-
-    document.getElementById('detalleTfoot').innerHTML = `
-      <tr>
-        <td colspan="2"><strong>TOTALES</strong></td>
-        <td>${diasUnicos}</td>
-        <td colspan="2"></td>
-        <td><strong>${totalHoras.toFixed(1)}</strong></td>
-        <td>${totalHsExtra > 0 ? `<span class="hs-extra">${totalHsExtra.toFixed(1)}</span>` : '—'}</td>
-        <td>${totalHsFeriado > 0 ? `<span class="hs-feriado">${totalHsFeriado.toFixed(1)}</span>` : '—'}</td>
-        <td>${totalSabs}</td>
-        <td colspan="2"></td>
-      </tr>`;
   }
 
   // Período inicial: el más reciente
@@ -480,6 +461,7 @@ function abrirDetalleEmpleadoConDatos(nombreEmp, sucId, registrosFiltrados, peri
   document.body.appendChild(div);
   document.body.style.overflow = 'hidden';
 
+  sincronizarControlesDetalle();
   actualizarTablaDetalle();
   // Evento del selector de mes — actualiza tabla y stats en tiempo real
   document.getElementById('detalleSelectMes').addEventListener('change', function() {

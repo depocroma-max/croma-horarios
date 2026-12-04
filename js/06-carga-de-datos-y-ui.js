@@ -338,23 +338,25 @@ let detalleOrdenAsc = true; // true = más viejo primero
 
 function toggleDetalleFiltro(tipo, activo) {
   detalleFiltro = activo ? tipo : 'todos';
-  ['dchkFer','dchkSab','dchkDom','dchkLab','dchkCert'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.checked = false;
-  });
-  if (activo) {
-    const mapa = { feriados:'dchkFer', sabados:'dchkSab', domingos:'dchkDom', laborales:'dchkLab', certificados:'dchkCert' };
-    const el = document.getElementById(mapa[tipo]);
-    if (el) el.checked = true;
-  }
+  sincronizarControlesDetalle();
   actualizarTablaDetalle();
 }
 
 function toggleOrdenDetalle() {
   detalleOrdenAsc = !detalleOrdenAsc;
-  const icon = document.getElementById('detalleOrdenIcon');
-  if (icon) icon.textContent = detalleOrdenAsc ? '↑' : '↓';
+  sincronizarControlesDetalle();
   actualizarTablaDetalle();
+}
+
+// El filtro y el orden se conservan entre empleados: reflejarlos en la ficha
+function sincronizarControlesDetalle() {
+  const mapa = { feriados:'dchkFer', sabados:'dchkSab', domingos:'dchkDom', laborales:'dchkLab', certificados:'dchkCert' };
+  Object.entries(mapa).forEach(([tipo, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.checked = detalleFiltro === tipo;
+  });
+  const flecha = document.getElementById('detalleOrdenIcon');
+  if (flecha) flecha.textContent = detalleOrdenAsc ? '↑' : '↓';
 }
 
 function actualizarTablaDetalle() {
