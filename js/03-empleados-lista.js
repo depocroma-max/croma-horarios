@@ -50,8 +50,22 @@ function renderEmpleados(datos) {
     });
   }
 
-  // Empleados disponibles según filtros de período y local
-  const empsDisp = [...new Set(datosFilt.map(r => r.EMPLEADO))].sort((a, b) => {
+  // Dados de alta sin ningún horario cargado: no salen de `datos`, se toman
+  // del perfil. Solo sin filtro de período ni de tipo de día (no tienen días).
+  const sinRegistros = [];
+  if (datos.length && selPeriodo === 'all' && ['todos', 'certificados'].includes(filtrosDia.verSolo)) {
+    const conRegistros = new Set(datos.map(r => _normalizarNombreEmpleadoJS(r.EMPLEADO)));
+    Object.entries(EMPLEADOS_PERFILES).forEach(([nombre, perfil]) => {
+      if (conRegistros.has(_normalizarNombreEmpleadoJS(nombre))) return;
+      if (selLocal !== 'all' && perfil.sucursal_id !== selLocal) return;
+      if (selEmpresa !== 'all' && perfil.empresa !== selEmpresa) return;
+      if (selCategoria !== 'all' && perfil.categoria_id !== selCategoria) return;
+      sinRegistros.push(nombre);
+    });
+  }
+
+  // Empleados disponibles según los filtros
+  const empsDisp = [...new Set(datosFilt.map(r => r.EMPLEADO).concat(sinRegistros))].sort((a, b) => {
     const na = parseInt(a) || 999, nb = parseInt(b) || 999;
     return na !== nb ? na - nb : a.localeCompare(b);
   });
@@ -95,16 +109,23 @@ function renderEmpleados(datos) {
     porEmpDia[dayKey].hs += parseFloat(r.TOTAL_HS) || 0;
   });
 
+  const nuevaFicha = (nombre, local) => {
+    const perfil = EMPLEADOS_PERFILES[nombre] || {};
+    const cat = CATEGORIAS_CONFIG.find(c => c.id === perfil.categoria_id);
+    return { nombre, suc: perfil.sucursal_id || local, horas: 0, dias: new Set(), hsExtra: 0, hsFeriado: 0, sabados: new Set(),
+             empresa: perfil.empresa || '—', categoria: cat?.nombre || '—', foto_url: perfil.foto_url || '', apodo: perfil.apodo || '',
+             activo: perfil.activo !== false, diasProcesados: new Set() };
+  };
+
+  sinRegistros.forEach(nombre => {
+    if (selEmp !== 'all' && nombre !== selEmp) return;
+    empMap[nombre] = nuevaFicha(nombre, '');
+  });
+
   datosFilt.forEach(r => {
     if (selEmp !== 'all' && r.EMPLEADO !== selEmp) return;
     const key = r.EMPLEADO;
-    if (!empMap[key]) {
-      const perfil = EMPLEADOS_PERFILES[r.EMPLEADO] || {};
-      const cat = CATEGORIAS_CONFIG.find(c => c.id === perfil.categoria_id);
-      empMap[key] = { nombre: r.EMPLEADO, suc: perfil.sucursal_id || r.LOCAL, horas: 0, dias: new Set(), hsExtra: 0, hsFeriado: 0, sabados: new Set(),
-                      empresa: perfil.empresa || '—', categoria: cat?.nombre || '—', foto_url: perfil.foto_url || '', apodo: perfil.apodo || '',
-                      activo: perfil.activo !== false, diasProcesados: new Set() };
-    }
+    if (!empMap[key]) empMap[key] = nuevaFicha(r.EMPLEADO, r.LOCAL);
     empMap[key].horas += parseFloat(r.TOTAL_HS) || 0;
     empMap[key].dias.add(`${r.DIA}-${r.MES}-${r.AÑO}`);
     const dow = new Date(r.AÑO, MESES_ES.indexOf(r.MES), parseInt(r.DIA)).getDay();
@@ -227,7 +248,7 @@ function renderEmpleados(datos) {
       </div>
       <div class="emp-card-footer">
         ${waBtn}
-        <span class="emp-card-footer-link">Ver jornada →</span>
+        <span class="emp-card-footer-link">${e.dias.size ? 'Ver jornada →' : 'Sin horarios todavía'}</span>
       </div>
     </div>`;
   };
