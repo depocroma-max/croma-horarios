@@ -753,9 +753,7 @@ function abrirFormularioEmpleado(nombre, tabInicial) {
   const infoAcceso = _infoAccesoAdmin(emp);
   const sucNombreEmp = emp.sucursal_id ? (SUCURSALES_TODAS.find(s => s.id === emp.sucursal_id)?.nombre || '') : '';
   const inicialAvatar = (nomMostrar || '?').charAt(0).toUpperCase();
-  const avatarHtml = emp.foto_url
-    ? `<img src="${emp.foto_url}" alt="" onerror="this.parentElement.textContent='${inicialAvatar}'" />`
-    : inicialAvatar;
+  const avatarHtml = `<img src="${emp.foto_url || FOTO_DEFAULT}" alt="" onerror="this.parentElement.textContent='${inicialAvatar}'" />`;
 
   const headerHtml = esNuevo ? `
       <div class="admin-header">
@@ -822,9 +820,7 @@ function abrirFormularioEmpleado(nombre, tabInicial) {
             <span style="font-size:11px;color:var(--text-muted);margin-top:4px;display:block">Se edita desde la pestaña Datos laborales.</span>
           </div>
           <div class="admin-foto-preview admin-form-grid-full" id="adminFotoPreview">
-            ${emp.foto_url
-              ? `<img src="${emp.foto_url}" onerror="this.parentElement.innerHTML='Sin foto'" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid #e2e8f0">`
-              : `<div style="width:80px;height:80px;border-radius:50%;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text-muted)">Sin foto</div>`}
+            <img src="${emp.foto_url || FOTO_DEFAULT}" alt="" onerror="this.parentElement.innerHTML='Sin foto'" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid #e2e8f0">
           </div>
           <div class="admin-form-grupo">
             <label class="emp-filtro-label" for="formEmpFotoUrl">URL de foto (Google Drive)</label>

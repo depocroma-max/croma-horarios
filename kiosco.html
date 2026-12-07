@@ -972,9 +972,7 @@ function statusBadge(nombre, externo) {
 // ── CARDS ──
 function buildCard(emp, externo) {
   const iniciales = emp.nombre.trim().split(/\s+/).map(function(p) { return p[0]; }).slice(0,2).join('').toUpperCase();
-  const fotoHTML  = emp.foto_url
-    ? '<img class="emp-card-photo" src="' + emp.foto_url + '" alt="" onerror="this.outerHTML=\'<div class=emp-card-placeholder>' + iniciales + '</div>\'" />'
-    : '<div class="emp-card-placeholder">' + iniciales + '</div>';
+  const fotoHTML  = '<img class="emp-card-photo" src="' + (emp.foto_url || 'avatar-default.jpg') + '" alt="" onerror="this.outerHTML=\'<div class=emp-card-placeholder>' + iniciales + '</div>\'" />';
   const num    = (emp.nombre.match(/^(\d+)/) || [])[1] || '';
   const nombre = emp.nombre.replace(/^\d+\s*/, '');
   const cat    = emp.categoria || '';
@@ -1149,11 +1147,7 @@ async function verificarTurnoActivo() {
 function mostrarFormulario() {
   const iniciales = usuariosSel.nombre.trim().split(/\s+/).map(function(p) { return p[0]; }).slice(0,2).join('').toUpperCase();
   const av = document.getElementById('formAvatar');
-  if (usuariosSel.foto_url) {
-    av.innerHTML = '<img src="' + usuariosSel.foto_url + '" alt="" onerror="this.parentElement.textContent=\'' + iniciales + '\'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';
-  } else {
-    av.textContent = iniciales;
-  }
+  av.innerHTML = '<img src="' + (usuariosSel.foto_url || 'avatar-default.jpg') + '" alt="" onerror="this.parentElement.textContent=\'' + iniciales + '\'" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';
 
   document.getElementById('formEmpNombre').textContent = usuariosSel.nombre.replace(/^\d+\s*/, '');
   document.getElementById('formSucInfo').textContent   = sucursal.nombre;

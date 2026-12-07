@@ -45,7 +45,7 @@ function renderAdminInline() {
     const suc       = SUCURSALES_TODAS.find(s => s.id === (emp.sucursal_id || state.datos.find(r => r.EMPLEADO === nombre)?.LOCAL)) || { id: '', nombre: '—', color: 'var(--gray-400)' };
     const numMatch  = nombre.match(/^(\d+)\s+(.+)$/);
     const nomMostrar= numMatch ? numMatch[2] : nombre;
-    const avatarUrl = emp.foto_url || '';
+    const avatarUrl = emp.foto_url || FOTO_DEFAULT;
     const iniciales = nomMostrar.split(' ').slice(0,2).map(p=>p[0]?.toUpperCase()).join('');
     const nomEnc    = nombre.replace(/'/g, "\\'");
     const avatarInner = avatarUrl

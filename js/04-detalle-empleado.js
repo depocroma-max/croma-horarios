@@ -280,10 +280,8 @@ function abrirDetalleEmpleadoConDatos(nombreEmp, sucId, registrosFiltrados, peri
               </button>
               ${(() => {
                 const perfil = EMPLEADOS_PERFILES[nombreEmp];
-                const fotoUrl = perfil?.foto_url;
-                return fotoUrl
-                  ? `<div class="detalle-foto emp-avatar-foto" style="width:84px;height:84px;border-radius:18px;overflow:hidden;flex-shrink:0"><img src="${fotoUrl}" alt="${nomMostrar}" style="width:100%;height:100%;object-fit:cover" /></div>`
-                  : `<div class="detalle-foto" style="width:84px;height:84px;border-radius:18px;background:${suc.colorLight};color:${suc.color};display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue';font-size:34px;flex-shrink:0">${nomMostrar.charAt(0)}</div>`;
+                const fotoUrl = perfil?.foto_url || FOTO_DEFAULT;
+                return `<div class="detalle-foto emp-avatar-foto" style="width:84px;height:84px;border-radius:18px;overflow:hidden;flex-shrink:0"><img src="${fotoUrl}" alt="${nomMostrar}" style="width:100%;height:100%;object-fit:cover" /></div>`;
               })()}
               <div>
                 <div class="detalle-titulo">

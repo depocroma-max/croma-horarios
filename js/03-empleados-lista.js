@@ -177,10 +177,8 @@ function renderEmpleados(datos) {
     const nombrePartes = nombreParaMostrar.split(' ');
     const iniciales = nombrePartes.slice(0,2).map(p => p[0]?.toUpperCase()).join('');
 
-    // Avatar: foto o iniciales
-    const avatarInner = e.foto_url
-      ? `<img src="${e.foto_url}" alt="${nombreParaMostrar}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" onerror="this.parentElement.innerHTML='${iniciales}'">`
-      : (numVend ? `<span class="emp-num-vend">${numVend}</span>` : iniciales);
+    // Avatar: foto propia o la imagen por defecto (iniciales si no carga)
+    const avatarInner = `<img src="${e.foto_url || FOTO_DEFAULT}" alt="${nombreParaMostrar}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;" onerror="this.parentElement.innerHTML='${iniciales}'">`;
 
     // Badge empresa
     const empresaBadge = e.empresa && e.empresa !== '—'
@@ -214,7 +212,7 @@ function renderEmpleados(datos) {
       <span class="emp-card-stripe" style="background:${s.color}"></span>
       <div class="emp-card-body">
         <div class="emp-card-head">
-          <div class="emp-avatar ${e.foto_url ? 'emp-avatar-foto' : ''}" style="${e.foto_url ? '' : `background:${s.colorLight};color:${s.color}`}">
+          <div class="emp-avatar emp-avatar-foto">
             ${avatarInner}
           </div>
           <div style="flex:1;min-width:0">

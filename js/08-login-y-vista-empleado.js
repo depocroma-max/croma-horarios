@@ -384,9 +384,7 @@ function renderVistaEmpleado(nombreEmp, sucId, misRegistros) {
     .concat(periodos.map(p => `<option value="${p}" ${p===periodoActual?'selected':''}>${p}</option>`))
     .join('');
 
-  const avatarInner = perfil.foto_url
-    ? `<img src="${perfil.foto_url}" alt="${nomMostrar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="this.parentElement.innerHTML='${iniciales}'">`
-    : (numVend ? `<span style="font-size:18px;font-weight:700;color:${suc.color}">#${numVend}</span>` : `<span style="font-size:18px;font-weight:700;color:${suc.color}">${iniciales}</span>`);
+  const avatarInner = `<img src="${perfil.foto_url || FOTO_DEFAULT}" alt="${nomMostrar}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="this.parentElement.innerHTML='${iniciales}'">`;
 
   const primerNombre = (nomMostrar || '').split(' ')[0] || nomMostrar;
   const nombreLegalPortal = getNombresLegales()[_normalizarNombreEmpleadoJS(nombreEmp)] || '';
@@ -538,9 +536,7 @@ function renderVistaEmpleado(nombreEmp, sucId, misRegistros) {
       <section class="portal-hero" style="--portal-color:${suc.color};--portal-soft:${suc.colorLight}">
         <div class="portal-profile-card">
           <div class="emp-vista-avatar-wrap">
-            <div class="emp-vista-avatar ${perfil.foto_url?'emp-avatar-foto':''}"
-                 id="empVistaAvatarDiv"
-                 style="${perfil.foto_url?'':'background:'+suc.colorLight}">
+            <div class="emp-vista-avatar emp-avatar-foto" id="empVistaAvatarDiv">
               ${avatarInner}
             </div>
             <button class="btn-cambiar-foto" onclick="triggerCambiarFoto('${nombreEmp.replace(/'/g,"\\'")}')" title="Cambiar foto" aria-label="Cambiar foto">${icon('camera','icon-16')}</button>

@@ -83,6 +83,8 @@ let CATEGORIAS_CONFIG = [
 // ── PERFILES DE EMPLEADOS ──────────────────────────────
 // Se cargan desde el Sheet (hoja EMPLEADOS) y se cachean aquí
 // Formato: { nombre, empresa, categoria_id, hs_base, dias_base, foto_url, activo, regla_custom }
+// Se muestra cuando el empleado no tiene foto propia. Solo visual: no se guarda.
+const FOTO_DEFAULT = 'avatar-default.jpg';
 let EMPLEADOS_PERFILES = {};   // clave: nombre exacto del empleado
 let CERTIFICADOS_CACHE = [];   // lista de certificados cargados del Sheet
 let VACACIONES_APROBADAS_CACHE = [];   // solicitudes de vacaciones ya aprobadas (empleado o admin), para el historial

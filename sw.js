@@ -1,4 +1,4 @@
-const CACHE = 'croma-v11';
+const CACHE = 'croma-v12';
 const ASSETS = [
   '/',
   '/index.html',
@@ -26,6 +26,7 @@ const ASSETS = [
   '/js/19-admin-feriados.js',
   '/tridente_solo.png',
   '/favicon.svg',
+  '/avatar-default.jpg',
 ];
 
 self.addEventListener('install', e => {
