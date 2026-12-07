@@ -244,14 +244,13 @@ function mostrarVistaEmpleado() {
     r.EMPLEADO.trim().toLowerCase() === nombreEmp.trim().toLowerCase()
   );
 
-  if (!misRegistros.length) {
-    mostrarVistaEmpleadoSinDatos(nombreEmp);
-    return;
-  }
-
+  // Un alta nueva todavía no tiene fichadas: el portal se muestra igual (si
+  // no, nunca llega al botón "Registrar mi jornada" para hacer la primera).
+  // Sin historial, la sucursal sale del perfil.
   const sucConteo = {};
   misRegistros.forEach(r => { sucConteo[r.LOCAL] = (sucConteo[r.LOCAL]||0) + 1; });
-  const sucId = Object.entries(sucConteo).sort((a,b)=>b[1]-a[1])[0][0];
+  const sucId = Object.entries(sucConteo).sort((a,b)=>b[1]-a[1])[0]?.[0]
+    || EMPLEADOS_PERFILES[nombreEmp]?.sucursal_id || '';
 
   // El contenedor ya fue creado en iniciarAppConSesion
   const container = document.getElementById('vistaEmpleadoContainer');
@@ -289,18 +288,6 @@ function mostrarVistaEmpleado() {
   // El grid ya se renderizó una vez con lo que había en caché (o "Libre"
   // si no había nada todavía); esto lo actualiza cuando llega la respuesta.
   cargarPlanHorarioEmpleado(0);
-}
-
-function mostrarVistaEmpleadoSinDatos(nombreEmp) {
-  const mainApp = document.getElementById('mainApp');
-  mainApp.innerHTML = `
-    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;gap:1rem">
-      <div>${icon('fileText','icon-48')}</div>
-      <h2 style="font-family:'Bebas Neue';font-size:24px;letter-spacing:2px">Sin registros</h2>
-      <p style="color:var(--text-secondary);font-size:14px">No se encontraron registros para <strong>${nombreEmp}</strong>.</p>
-      <p style="color:var(--text-muted);font-size:12px">Verificá que el nombre de usuario coincida exactamente con el registro en el sistema.</p>
-    </div>
-  `;
 }
 
 function mostrarVistaEmpleadoError() {
