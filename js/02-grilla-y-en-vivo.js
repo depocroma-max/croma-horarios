@@ -330,7 +330,7 @@ function avatarEnVivoHTML(nombre, suc, estadoDot) {
   const perfil = EMPLEADOS_PERFILES[nombre] || {};
   const inic = inicialesEnVivo(nombre);
   const dot = estadoDot ? `<span class="estado-dot ${estadoDot}"></span>` : '';
-  return `<div class="envivo-emp-avatar"><img src="${perfil.foto_url || FOTO_DEFAULT}" alt="" onerror="this.style.display='none';this.parentElement.insertAdjacentText('afterbegin','${inic}')">${dot}</div>`;
+  return `<div class="envivo-emp-avatar"><img src="${perfil.foto_url || FOTO_DEFAULT}" alt="" onerror="if(!this.dataset.def){this.dataset.def=1;this.src=FOTO_DEFAULT;return;}this.style.display='none';this.parentElement.insertAdjacentText('afterbegin','${inic}')">${dot}</div>`;
 }
 
 function renderEnVivo() {
