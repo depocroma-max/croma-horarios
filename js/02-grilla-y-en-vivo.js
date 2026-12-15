@@ -153,7 +153,7 @@ function renderEnVivoNode() {
     return;
   }
 
-  let totalPresentes = 0, totalProximos = 0, totalAtrasados = 0;
+  let totalPresentes = 0, totalProximos = 0, totalAtrasados = 0, totalAPrueba = 0;
   let cards = '';
 
   SUCURSALES.forEach(suc => {
@@ -163,6 +163,10 @@ function renderEnVivoNode() {
     const atrasados  = items.filter(r => r.estado === 'ATRASO');
     const proximos   = items.filter(r => r.estado === 'PROXIMO');
     const terminados = items.filter(r => r.estado === 'FINALIZADO');
+    // Sin alta todavía (ej. franquero de prueba cargado a mano en el
+    // horario): no fichan, no cuentan como atraso — ver envivo.js del backend.
+    const aPrueba    = items.filter(r => r.estado === 'A_PRUEBA');
+    totalAPrueba += aPrueba.length;
     totalPresentes += presentes.length;
     totalProximos += proximos.length;
     totalAtrasados += atrasados.length;
@@ -199,7 +203,7 @@ function renderEnVivoNode() {
       cards += `<div class="envivo-vacia-msg">${icon('calendar','icon-16')}<span>Sin registros hoy</span></div>`;
     }
 
-    if (pausados.length || atrasados.length || proximos.length || terminados.length) {
+    if (pausados.length || atrasados.length || proximos.length || terminados.length || aPrueba.length) {
       cards += '<div class="envivo-card-foot">';
       if (atrasados.length) {
         cards += '<div class="envivo-alertas">';
@@ -228,6 +232,13 @@ function renderEnVivoNode() {
         const extra = (item.plan && item.plan.estado === 'SIN_HORARIO') ? ' (sin horario cargado)' : '';
         cards += `<div class="envivo-foot-line fin">${icon('check','icon-12')}<span><b>${nombreCortoEnVivo(item.empleado)}</b> terminó ${salida}${extra}</span></div>`;
       });
+      aPrueba.forEach(item => {
+        const turno = ((item.plan && item.plan.bloques) || []).map(b => `${b.entrada}–${b.salida}`).join(' / ');
+        // Nombre tal cual se cargó: no se busca apodo/perfil, que matchea por
+        // coincidencia parcial y podría mostrar el de otro empleado real.
+        const nombre = String(item.empleado || '').replace(/^\d+\s+/, '');
+        cards += `<div class="envivo-foot-line prueba" title="Todavía sin alta: no ficha, no se controla el horario">${icon('user','icon-12')}<span><b>${esc(nombre)}</b> a prueba${turno ? ` · turno ${turno}` : ''}</span></div>`;
+      });
       cards += '</div>';
     }
 
@@ -251,6 +262,7 @@ function renderEnVivoNode() {
       chip('ok', '<span class="envivo-live-dot"></span>', totalPresentes, 'trabajando', 'EN VIVO ·') +
       chip('prox', icon('calendar','icon-14'), totalProximos, totalProximos === 1 ? 'próximo ingreso' : 'próximos ingresos') +
       chip('atraso', icon('alertTriangle','icon-14'), totalAtrasados, totalAtrasados === 1 ? 'atrasado' : 'atrasados') +
+      chip('prueba', icon('user','icon-14'), totalAPrueba, 'a prueba') +
       `</div>`;
   }
 }

@@ -4382,6 +4382,10 @@ body {
 .envivo-prox i { font-style: normal; font-weight: 700; color: var(--black); font-variant-numeric: tabular-nums; }
 .envivo-foot-line.pausa { color: #92400e; }
 .envivo-foot-line.pausa svg { color: #d97706; }
+.envivo-foot-line.prueba { color: var(--gray-500, #6b7280); }
+.envivo-foot-line.prueba svg { color: var(--gray-400); }
+.envivo-chip.prueba { background: var(--gray-100); color: var(--gray-600); } .envivo-chip.prueba b { color: var(--gray-800); }
+.envivo-chip.prueba.cero { background: var(--gray-50); color: var(--gray-400); } .envivo-chip.prueba.cero b { color: var(--gray-400); }
 /* Ajuste al boceto aprobado: encabezado en una fila, filas limpias, alerta en pildora */
 .envivo-bar { padding: 18px 26px; border-radius: 22px; }
 .envivo-bar-main { flex-direction: row; align-items: center; gap: 16px; }
