@@ -589,6 +589,12 @@ function renderVistaEmpleado(nombreEmp, sucId, misRegistros) {
             <button class="emp-semana-nav-btn" onclick="empNavSemana(1)" title="Semana siguiente" aria-label="Semana siguiente">&#8594;</button>
           </div>
         </div>
+        <div class="portal-week-leyenda">
+          <span><i class="lg-ok"></i>Cumplido</span>
+          <span><i class="lg-dif"></i>Con diferencias</span>
+          <span><i class="lg-plan"></i>Planificado</span>
+          <span><i class="lg-nof"></i>Sin fichada</span>
+        </div>
         <div class="portal-week-grid" id="empSemanaGrid">
           ${buildSemanaEmpleado()}
         </div>

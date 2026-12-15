@@ -1258,6 +1258,8 @@ function descargarICS(ev) {
 
 function renderEventosEnSemana(nombreEmp) {
   // Limpiar chips de eventos inyectados en una pasada anterior antes de re-inyectar
+  // (el grid se re-renderiza entero antes de cada llamada, así que el
+  // estado "Local cerrado" del encabezado no necesita restaurarse acá)
   document.querySelectorAll('.portal-week-card').forEach(function(card) {
     card.classList.remove('is-cerrado');
     card.querySelectorAll('.evento-semana-chip').forEach(function(chip) { chip.remove(); });
@@ -1285,7 +1287,9 @@ function renderEventosEnSemana(nombreEmp) {
           const card = cards[i];
           card.classList.add('is-cerrado');
           const freeEl = card.querySelector('.portal-week-free');
-          if (freeEl) freeEl.innerHTML = '<span class="portal-week-cerrado"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:5px"></span>Local cerrado</span>';
+          if (freeEl) freeEl.remove();
+          const estadoEl = card.querySelector('.portal-week-estado');
+          if (estadoEl) { estadoEl.textContent = 'Local cerrado'; estadoEl.className = 'portal-week-estado est-cerr'; }
         }
         const evHtml = eventosDelDia.map(function(ev) {
           if (ev.tipo === 'local_cerrado') return ''; // ya se muestra en el header
@@ -1374,22 +1378,75 @@ function _parsearBloquesTextoPortal(valor) {
 // entrada Y salida para decidir si una fichada real "coincide" con el plan.
 const TOLERANCIA_MATCH_PORTAL_MIN = 5;
 
-// true = fichó exactamente la cantidad de bloques planificados, cada uno
-// con entrada y salida dentro de la tolerancia. Cualquier otra cosa
-// (bloque de más/de menos, hora fuera de tolerancia, hora inválida)
-// devuelve false — "incompleto", nunca se afirma un match parcial.
-function _matchFichadaConPlan(regs, bloquesPlan) {
-  if (regs.length !== bloquesPlan.length) return false;
-  for (let i = 0; i < bloquesPlan.length; i++) {
-    const plan = bloquesPlan[i];
-    const real = regs[i];
-    const eMinPlan = hhmmAMin(plan.entrada), sMinPlan = hhmmAMin(plan.salida);
-    const eMinReal = hhmmAMin(_normalizarLibreTxtPortal(real.H_ENTRADA)), sMinReal = hhmmAMin(_normalizarLibreTxtPortal(real.H_SALIDA));
-    if (isNaN(eMinPlan) || isNaN(sMinPlan) || isNaN(eMinReal) || isNaN(sMinReal)) return false;
-    if (Math.abs(eMinReal - eMinPlan) > TOLERANCIA_MATCH_PORTAL_MIN) return false;
-    if (Math.abs(sMinReal - sMinPlan) > TOLERANCIA_MATCH_PORTAL_MIN) return false;
-  }
-  return true;
+// Empareja cada bloque planificado con la fichada que más se le superpone
+// en el tiempo (no por orden ni por cantidad). Así, en un turno cortado,
+// fichar solo la mañana deja la mañana emparejada y la tarde sin fichada
+// todavía — antes, cualquier diferencia de cantidad de bloques escondía
+// el plan entero del día y pintaba la card de "incompleto".
+// Una fichada solo se empareja si se superpone con el bloque o queda a
+// menos de 60 min de él; las que no, vuelven como `extras` ("fuera de lo
+// planificado"). Fichadas sin hora legible también van a `extras`.
+function _emparejarFichadasConPlan(regs, bloquesPlan) {
+  const reales = regs.map((r, i) => {
+    const ent = _normalizarLibreTxtPortal(r.H_ENTRADA), sal = _normalizarLibreTxtPortal(r.H_SALIDA);
+    return { i, ent, sal, eMin: hhmmAMin(ent), sMin: hhmmAMin(sal) };
+  });
+  const usados = new Set();
+  const pares = bloquesPlan.map(plan => {
+    const pe = hhmmAMin(plan.entrada);
+    let ps = hhmmAMin(plan.salida);
+    if (!isNaN(pe) && !isNaN(ps) && ps <= pe) ps += 1440; // cruza medianoche
+    let mejor = null, mejorSolape = -Infinity;
+    if (!isNaN(pe) && !isNaN(ps)) {
+      reales.forEach(r => {
+        if (usados.has(r.i) || isNaN(r.eMin)) return;
+        let rs = isNaN(r.sMin) ? r.eMin + 1 : r.sMin;
+        if (rs <= r.eMin) rs += 1440;
+        const solape = Math.min(ps, rs) - Math.max(pe, r.eMin);
+        if (solape > -60 && solape > mejorSolape) { mejor = r; mejorSolape = solape; }
+      });
+    }
+    if (mejor) usados.add(mejor.i);
+    return { plan, real: mejor };
+  });
+  const extras = reales.filter(r => !usados.has(r.i));
+  return { pares, extras };
+}
+
+function _fmtMinutosPortal(m) {
+  const h = Math.floor(m / 60), r = m % 60;
+  if (!h) return r + ' min';
+  return r ? `${h} h ${r} min` : `${h} h`;
+}
+
+// '' si entrada y salida quedan dentro de la tolerancia; si no, el motivo
+// legible ("Entró 12 min tarde · Salió 5 min antes").
+function _textoDiferenciaPortal(plan, real) {
+  const partes = [];
+  const de = real.eMin - hhmmAMin(plan.entrada);
+  const ds = real.sMin - hhmmAMin(plan.salida);
+  if (Math.abs(de) > TOLERANCIA_MATCH_PORTAL_MIN) partes.push(de > 0 ? `Entró ${_fmtMinutosPortal(de)} tarde` : `Entró ${_fmtMinutosPortal(-de)} antes`);
+  if (Math.abs(ds) > TOLERANCIA_MATCH_PORTAL_MIN) partes.push(ds > 0 ? `Salió ${_fmtMinutosPortal(ds)} después` : `Salió ${_fmtMinutosPortal(-ds)} antes`);
+  return partes.join(' · ');
+}
+
+// "Cortado · 8 h" / "Media jornada · 4 h" / "Corrido · 8 h" — el tipo de
+// turno ahora es texto (antes era el color de la card, que chocaba con
+// los colores de cumplido/diferencias).
+function _tipoTurnoTextoPortal(bloquesPlan) {
+  if (!bloquesPlan.length) return '';
+  const totalMin = Math.round(bloquesPlan.reduce((a, b) => a + _duracionHsBloquePortal(b.entrada, b.salida), 0) * 60);
+  const nombre = bloquesPlan.length >= 2 ? 'Cortado' : (totalMin <= 240 ? 'Media jornada' : 'Corrido');
+  return `${nombre} · ${_fmtMinutosPortal(totalMin)}`;
+}
+
+const ICONO_ESTADO_BLOQUE_PORTAL = { ok: 'check', dif: 'circleAlert', plan: 'clock', curso: 'clock', nof: 'circleMinus' };
+
+function _bloquePortalHtml(estado, horario, nota) {
+  return `<div class="portal-week-blk blk-${estado}">` +
+    `<span class="portal-week-blk-ico">${icon(ICONO_ESTADO_BLOQUE_PORTAL[estado], 'icon-16')}</span>` +
+    `<span class="portal-week-blk-txt"><span class="portal-week-blk-hr">${horario}</span>${nota ? `<small>${nota}</small>` : ''}</span>` +
+    `</div>`;
 }
 
 // Trae (con caché por semana) el Horario semanal completo y re-renderiza
@@ -1432,55 +1489,72 @@ function _buildSemanaEmpleadoCards() {
 
     const planDia = _buscarPlanEmpleadoDia(planSemana, _empPortalActual, DIAS_KEY_PORTAL[i]);
     const bloquesPlanDia = planDia ? _parsearBloquesTextoPortal(planDia.valor) : [];
-    // Solo se muestra como "planificado" (dashed, sin fichar todavía) para
-    // hoy en adelante — un día pasado sin fichada simplemente quedó libre,
-    // no tiene sentido mostrar retroactivamente lo que se había planeado.
-    const plan = (!regs.length && fSinHora >= hoy) ? planDia : null;
+    const esPasado = fSinHora < hoy;
 
-    const libre = !regs.length && !plan;
-    let tipoTurno = '';
-    let turnos;
+    // Cada bloque planificado se muestra SIEMPRE (fichado o no), con su
+    // estado propio. El color dice solo cómo salió ese bloque:
+    //   ok    verde   fichado, entrada y salida dentro de ±tolerancia
+    //   dif   ámbar   fichado con diferencias (el motivo va escrito)
+    //   curso negro   entrada fichada hoy, sin salida todavía
+    //   plan  punteado todavía no fichado (hoy o futuro)
+    //   nof   gris    día pasado planificado y sin fichada
+    // Si la semana no tiene NINGÚN horario cargado para este empleado
+    // (semanas viejas) no hay con qué comparar: lo fichado va en verde sin
+    // afirmar diferencias.
+    const { pares, extras } = _emparejarFichadasConPlan(regs, bloquesPlanDia);
+    const filas = [];
+    const cuenta = { ok: 0, dif: 0, curso: 0, plan: 0, nof: 0 };
+    const agregar = (estado, horario, nota) => { cuenta[estado]++; filas.push(_bloquePortalHtml(estado, horario, nota)); };
 
-    if (regs.length) {
-      turnos = regs.map(r => {
-        const ent = _normalizarLibreTxtPortal(r.H_ENTRADA), sal = _normalizarLibreTxtPortal(r.H_SALIDA);
-        if (!ent || !sal) return '<span class="portal-week-shift">Horario a confirmar</span>';
-        return `<span class="portal-week-shift">${ent} → ${sal}</span>`;
-      }).join('');
-      // Verde = cubrió el día y coincide con lo planificado (entrada/salida
-      // dentro de ±5 min, mismo criterio de tolerancia que "En vivo").
-      // Amarillo = fichó pero no coincide (horas de más/menos, falta un
-      // bloque del turno cortado, o fichó un día planificado como libre).
-      // Sin color = esa semana no tiene NINGÚN horario cargado para este
-      // empleado (semana vieja, previa a esta función) — no hay con qué
-      // comparar, así que no se afirma nada.
-      if (!tieneAlgunPlanEsaSemana) {
-        tipoTurno = '';
-      } else {
-        tipoTurno = _matchFichadaConPlan(regs, bloquesPlanDia) ? 'match' : 'incompleto';
+    pares.forEach(({ plan, real }) => {
+      const hrPlan = `${plan.entrada} → ${plan.salida}`;
+      if (real && isNaN(real.sMin)) {
+        if (esHoy) agregar('curso', `${real.ent} → …`, `En curso · plan ${hrPlan}`);
+        else agregar('dif', `${real.ent} → …`, `Falta la salida<br>Plan ${hrPlan}`);
+        return;
       }
-    } else if (plan) {
-      turnos = `<span class="portal-week-shift-local">${plan.sucursal}</span>` +
-        bloquesPlanDia.map(b => `<span class="portal-week-shift">${b.entrada} → ${b.salida}</span>`).join('');
-      if (bloquesPlanDia.length >= 2) tipoTurno = 'cortado';
-      else {
-        const dur = _duracionHsBloquePortal(bloquesPlanDia[0].entrada, bloquesPlanDia[0].salida);
-        if (dur <= 4) tipoTurno = 'media';
-        else if (dur >= 7) tipoTurno = 'corrido';
+      if (real) {
+        const hrReal = `${real.ent} → ${real.sal}`;
+        const dif = _textoDiferenciaPortal(plan, real);
+        if (!dif) agregar('ok', hrReal, hrReal === hrPlan ? '' : `Plan ${hrPlan}`);
+        else agregar('dif', hrReal, `${dif}<br>Plan ${hrPlan}`);
+        return;
       }
-    } else {
-      turnos = '<div class="portal-week-free">Libre</div>';
-    }
+      if (!esPasado) agregar('plan', hrPlan, esHoy ? 'Sin fichar todavía' : '');
+      else agregar('nof', hrPlan, 'Sin fichada');
+    });
+    extras.forEach(r => {
+      const legible = !isNaN(r.eMin);
+      const hr = legible ? `${r.ent} → ${isNaN(r.sMin) ? '…' : r.sal}` : 'Horario a confirmar';
+      if (!tieneAlgunPlanEsaSemana || !legible) { agregar('ok', hr, ''); return; }
+      agregar('dif', hr, bloquesPlanDia.length ? 'Fuera de lo planificado' : 'Día libre trabajado');
+    });
+
+    let estado = '', estadoCls = '';
+    if (!filas.length) estado = '';
+    else if (cuenta.dif) { estado = 'Con diferencias'; estadoCls = 'dif'; }
+    else if (cuenta.nof && cuenta.ok) { estado = 'Incompleto'; estadoCls = 'dif'; }
+    else if (cuenta.nof) estado = 'Sin fichada';
+    else if (cuenta.plan || cuenta.curso) {
+      if (cuenta.ok) { estado = `${cuenta.ok} de ${bloquesPlanDia.length} hecho`; estadoCls = 'ok'; }
+      else estado = cuenta.curso ? 'En curso' : 'Planificado';
+    } else if (cuenta.ok && tieneAlgunPlanEsaSemana) { estado = 'Cumplido'; estadoCls = 'ok'; }
+
+    const libre = !filas.length;
+    const meta = [];
+    if (bloquesPlanDia.length) meta.push(_tipoTurnoTextoPortal(bloquesPlanDia));
+    if (regs.length) meta.push(`${total.toFixed(1)} hs fichadas`);
 
     cards.push(`
-      <div class="portal-week-card ${libre ? 'is-free' : ''} ${esHoy ? 'is-today' : ''} ${tipoTurno ? 'turno-' + tipoTurno : ''} ${plan ? 'is-planificado' : ''}">
+      <div class="portal-week-card ${libre ? 'is-free' : ''} ${esHoy ? 'is-today' : ''}">
         <div class="portal-week-day">
-          <span>${diasLargos[i]}</span>
-          <span class="portal-week-day-num">${f.getDate()}</span>
+          <span class="portal-week-day-nom">${diasLargos[i]}<span class="portal-week-day-num">${f.getDate()}</span></span>
+          <span class="portal-week-estado ${estadoCls ? 'est-' + estadoCls : ''}">${estado}</span>
         </div>
         <div class="portal-week-body">
-          ${turnos}
-          ${regs.length ? `<small>${total.toFixed(1)} hs</small>` : ''}
+          ${libre ? '<div class="portal-week-free">Libre</div>' :
+            `${planDia ? `<span class="portal-week-shift-local">${esc(planDia.sucursal)}</span>` : ''}${filas.join('')}`}
+          ${meta.length && !libre ? `<small>${meta.join(' · ')}</small>` : ''}
         </div>
       </div>`);
   }

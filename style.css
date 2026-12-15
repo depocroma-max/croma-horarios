@@ -3404,7 +3404,7 @@ body {
 }
 .portal-week-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(105px, 1fr));
+  grid-template-columns: repeat(7, minmax(120px, 1fr));
   gap: 8px;
   overflow-x: auto;
 }
@@ -3416,7 +3416,7 @@ body {
   min-height: 112px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
 }
 .portal-week-card.is-today {
   border-color: var(--portal-color, var(--black));
@@ -3424,11 +3424,10 @@ body {
 }
 .portal-week-day {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  margin-bottom: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-bottom: 8px;
 }
 .portal-week-day-num {
   display: inline-flex;
@@ -3449,66 +3448,67 @@ body {
   background: #f8fafc;
   border-color: var(--gray-100);
 }
-/* Tipos de turno */
-.portal-week-card.turno-corrido {
-  background: #eff6ff;
-  border-color: #bfdbfe;
+/* Estado de cada bloque de "Mi semana" (ver _buildSemanaEmpleadoCards).
+   El color dice solo cómo salió el bloque; el tipo de turno (corrido,
+   cortado, media jornada) va escrito abajo, ya no es un color. */
+.portal-week-day-nom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
-.portal-week-card.turno-corrido .portal-week-shift {
-  background: #dbeafe;
-  color: #1d4ed8;
+.portal-week-estado {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gray-500);
 }
-.portal-week-card.turno-corrido .portal-week-day-num { color: #1d4ed8; }
-.portal-week-card.turno-corrido.is-today .portal-week-day-num { background: #1d4ed8; color: #fff; }
+.portal-week-estado:empty { display: none; }
+.portal-week-estado.est-ok   { color: #15803d; }
+.portal-week-estado.est-dif  { color: #854d0e; }
+.portal-week-estado.est-cerr { color: #dc2626; }
+.portal-week-blk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+}
+.portal-week-blk-ico { display: inline-flex; flex-shrink: 0; }
+.portal-week-blk-txt { display: flex; flex-direction: column; min-width: 0; }
+.portal-week-blk-hr { font-size: 13px; font-weight: 700; white-space: nowrap; }
+.portal-week-blk small { font-size: 11px; line-height: 1.3; }
+.portal-week-blk.blk-ok    { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+.portal-week-blk.blk-dif   { background: #fefce8; border-color: #fde68a; color: #854d0e; }
+.portal-week-blk.blk-plan  { background: #fff; border: 1.5px dashed var(--gray-400); color: var(--gray-800); }
+.portal-week-blk.blk-curso { background: #fff; border: 1.5px solid var(--black); color: var(--black); }
+.portal-week-blk.blk-nof   { background: var(--gray-50); border-color: var(--gray-200); color: var(--gray-500); }
+.portal-week-blk.blk-nof .portal-week-blk-hr { text-decoration: line-through; font-weight: 600; }
+.portal-week-blk.blk-plan small,
+.portal-week-blk.blk-curso small { color: var(--gray-600); }
 
-.portal-week-card.turno-cortado {
-  background: #fefce8;
-  border-color: #fde68a;
+/* Leyenda de una línea debajo del título */
+.portal-week-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: -2px 0 10px;
+  font-size: 11px;
+  color: var(--gray-600);
 }
-.portal-week-card.turno-cortado .portal-week-shift {
-  background: #fef08a;
-  color: #854d0e;
+.portal-week-leyenda span { display: inline-flex; align-items: center; gap: 5px; }
+.portal-week-leyenda i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  border: 1px solid;
 }
-.portal-week-card.turno-cortado .portal-week-day-num { color: #854d0e; }
-.portal-week-card.turno-cortado.is-today .portal-week-day-num { background: #ca8a04; color: #fff; }
-
-.portal-week-card.turno-media {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
-}
-.portal-week-card.turno-media .portal-week-shift {
-  background: #bbf7d0;
-  color: #15803d;
-}
-.portal-week-card.turno-media .portal-week-day-num { color: #15803d; }
-.portal-week-card.turno-media.is-today .portal-week-day-num { background: #16a34a; color: #fff; }
-
-/* Días YA fichados: verde = coincide con lo planificado, amarillo =
-   fichó pero no coincide (horas de más/menos, bloque faltante, o fichó
-   un día planificado como libre) — mismos colores que turno-media/
-   turno-cortado de arriba, clase separada porque ahí el criterio es otro
-   (duración del turno planificado a futuro, no coincidencia). */
-.portal-week-card.turno-match {
-  background: #f0fdf4;
-  border-color: #bbf7d0;
-}
-.portal-week-card.turno-match .portal-week-shift {
-  background: #bbf7d0;
-  color: #15803d;
-}
-.portal-week-card.turno-match .portal-week-day-num { color: #15803d; }
-.portal-week-card.turno-match.is-today .portal-week-day-num { background: #16a34a; color: #fff; }
-
-.portal-week-card.turno-incompleto {
-  background: #fefce8;
-  border-color: #fde68a;
-}
-.portal-week-card.turno-incompleto .portal-week-shift {
-  background: #fef08a;
-  color: #854d0e;
-}
-.portal-week-card.turno-incompleto .portal-week-day-num { color: #854d0e; }
-.portal-week-card.turno-incompleto.is-today .portal-week-day-num { background: #ca8a04; color: #fff; }
+.portal-week-leyenda .lg-ok   { background: #f0fdf4; border-color: #bbf7d0; }
+.portal-week-leyenda .lg-dif  { background: #fefce8; border-color: #fde68a; }
+.portal-week-leyenda .lg-plan { background: #fff; border: 1.5px dashed var(--gray-400); }
+.portal-week-leyenda .lg-nof  { background: var(--gray-50); border-color: var(--gray-200); }
 
 /* .portal-week-day → ver bloque principal más arriba */
 .portal-week-body {
@@ -3529,17 +3529,12 @@ body {
   font-weight: 700;
   white-space: nowrap;
 }
-/* Turno planificado (Horario semanal) mostrado antes de fichar — mismo
-   look que un turno normal, con borde punteado (mismo lenguaje visual que
-   "próximo"/"tentativo" en el resto de la app) y el local a cubrir arriba
-   del horario, por si esa semana cubre más de una sucursal. */
-.portal-week-card.is-planificado {
-  border-style: dashed;
-}
+/* Local a cubrir arriba de los bloques, por si esa semana cubre más de
+   una sucursal. */
 .portal-week-shift-local {
   display: block;
   width: 100%;
-  text-align: center;
+  text-align: left;
   font-size: 9px;
   font-weight: 700;
   letter-spacing: .3px;
@@ -3553,8 +3548,8 @@ body {
   width: 100%;
   padding: 7px 10px;
   border-radius: 999px;
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--gray-100);
+  color: var(--gray-500);
   font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
@@ -3619,15 +3614,17 @@ body {
   .portal-week-card {
     min-height: auto;
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
     gap: 12px;
     padding: 12px;
   }
   .portal-week-day {
     width: 95px;
     flex-shrink: 0;
+    margin: 0;
+    padding-top: 8px;
   }
-  .portal-week-day span {
+  .portal-week-day-nom {
     font-size: 14px;
   }
   .portal-week-body {
