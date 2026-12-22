@@ -615,9 +615,9 @@ function renderCalendarioVacaciones(container, solicitudes, banco, roles) {
             'onclick="responderSolicitudAdmin(\'' + s.id + '\',\'aprobada\',\'\')">✓ Aprobar</button>' +
           '<button class="btn-admin-edit" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5" ' +
             'onclick="abrirModalRespuesta(\'' + s.id + '\',\'rechazada\',\'' + encodeURIComponent(s.empleado) + '\')">✗ Rechazar</button>' +
-          editBtn + calBtn +
+          editBtn + btnEliminarVac(s.id) + calBtn +
           '</div>'
-      : '<div style="display:flex;gap:4px;flex-wrap:wrap">' + editBtn + calBtn + '</div>';
+      : '<div style="display:flex;gap:4px;flex-wrap:wrap">' + editBtn + btnEliminarVac(s.id) + calBtn + '</div>';
     // Saldo: solo tiene sentido en pendientes (las aprobadas ya descontaron).
     let saldoHTML = '<span style="color:#94a3b8">—</span>';
     const bancoEmp = saldoPorEmp[_claveEmpVac(s.empleado)];

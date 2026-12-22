@@ -164,6 +164,7 @@ function renderVacacionesAdminHTML(nombreEmp, vac, solicitudes, anio) {
   const disponible= vac?.dias_disponibles ?? '—';
   const empEnc    = encodeURIComponent(nombreEmp).replace(/'/g,"\\'");
 
+  _vacSolsDetalle = solicitudes; // para que confirmarEliminarVac encuentre el período
   const solicsRows = solicitudes.length
     ? solicitudes.map(s => `
       <tr>
@@ -172,13 +173,14 @@ function renderVacacionesAdminHTML(nombreEmp, vac, solicitudes, anio) {
         <td>${estadoBadge(s.estado)}</td>
         <td style="font-size:11px;color:var(--text-secondary)">${esc(s.nota_admin) || '—'}</td>
         <td>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
           ${s.estado === 'pendiente' ? `
-            <div style="display:flex;gap:6px">
               <button class="btn-admin-edit" style="background:#d1fae5;color:#065f46;border-color:#6ee7b7"
                 onclick="responderSolicitudAdmin('${s.id}','aprobada','')">✓ Aprobar</button>
               <button class="btn-admin-edit" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5"
-                onclick="abrirModalRespuesta('${s.id}','rechazada','${empEnc}')">✗ Rechazar</button>
-            </div>` : '—'}
+                onclick="abrirModalRespuesta('${s.id}','rechazada','${empEnc}')">✗ Rechazar</button>` : ''}
+              ${btnEliminarVac(s.id)}
+            </div>
         </td>
       </tr>`).join('')
     : `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:1.5rem;font-size:13px">Sin solicitudes</td></tr>`;
@@ -445,6 +447,51 @@ async function responderSolicitudAdmin(id, estado, nota) {
     }
   } catch(e) {
     showToast('Error: ' + e.message, 'error');
+  }
+}
+
+// ── BORRAR UN PERÍODO (admin) ─────────────────────────
+// Si estaba aprobado, el backend devuelve los días al banco del empleado.
+let _vacSolsDetalle = []; // solicitudes mostradas en la ficha del empleado
+let _vacEliminando = false;
+
+function btnEliminarVac(id) {
+  return `<button class="btn-admin-edit" style="font-size:11px;color:#991b1b;border-color:#fca5a5" onclick="confirmarEliminarVac('${esc(id)}')">Borrar</button>`;
+}
+
+function confirmarEliminarVac(id) {
+  const s = (_vacSolicitudesCache || []).concat(_vacSolsDetalle).find(function(x) { return x.id === id; });
+  if (!s) { showToast('No se encontró el período', 'error'); return; }
+  const nom = esc(String(s.empleado || '').replace(/^\d+\s+/, ''));
+  const anio = String(s.fecha_desde || '').substring(0, 4);
+  mostrarConfirm({
+    titulo: '¿Borrar estas vacaciones?',
+    mensaje: `${nom}: ${formatFechaISO(s.fecha_desde)} – ${formatFechaISO(s.fecha_hasta)} (${s.dias} días).<br>` +
+      (s.estado === 'aprobada' ? `Los días vuelven a su saldo de ${esc(anio)}.` : 'No estaban descontadas, así que su saldo no cambia.'),
+    textoOk: 'Borrar',
+    peligro: true,
+    onOk: function() { eliminarVacacionesAdmin(id); },
+  });
+}
+
+async function eliminarVacacionesAdmin(id) {
+  if (_vacEliminando) return;
+  _vacEliminando = true;
+  try {
+    const json = await apiVacaciones('/eliminar', { method: 'POST', body: JSON.stringify({ id }) });
+    if (!json.ok) throw new Error(json.error || 'Error');
+    _vacSolicitudesCache = null; _vacBancoCache = {};
+    VACACIONES_APROBADAS_CACHE = [];
+    const n = json.dias_devueltos;
+    showToast(n ? `✓ Vacaciones borradas: ${n === 1 ? 'volvió 1 día' : 'volvieron ' + n + ' días'} al saldo` : '✓ Vacaciones borradas');
+    if (document.getElementById('vacCalendarioContainer')) cargarCalendarioVacaciones();
+    if (document.getElementById('avzSolicitudesContainer')) cargarSolicitudesAdmin();
+    if (document.getElementById('vacAdminContent_inner')) cargarVacacionesAdmin(json.empleado);
+    cargarVacacionesAprobadas();
+  } catch(e) {
+    showToast('Error: ' + e.message, 'error');
+  } finally {
+    _vacEliminando = false;
   }
 }
 
